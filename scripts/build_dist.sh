@@ -31,6 +31,10 @@ with open("dist/tmp-cg/index.html", "w", encoding="utf-8") as f:
 PY
 (cd dist/tmp-cg && zip -qr ../prism-drop-crazygames.zip .)
 
-rm -rf dist/tmp-web dist/tmp-cg
+# 3) GameDistribution Portal bundle (uses gamedistributionGameId from src/config.js)
+cp -R dist/tmp-web dist/tmp-gd
+(cd dist/tmp-gd && zip -qr ../prism-drop-gamedistribution.zip .)
+
+rm -rf dist/tmp-web dist/tmp-cg dist/tmp-gd
 echo "Built release zips:"
 ls -lh dist/*.zip

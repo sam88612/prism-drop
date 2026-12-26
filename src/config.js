@@ -2,6 +2,8 @@
 // Edit monetization IDs here when you activate AdSense or deploy to game portals.
 
 export const MONETIZATION_CONFIG = {
+  // GameDistribution 32-char Game ID (get this after creating a game in developer.gamedistribution.com)
+  gamedistributionGameId: "",
   // Set to your Google AdSense Publisher ID once approved (e.g. "ca-pub-1234567890123456")
   adsenseClient: "",
   // Set to your responsive display banner slot ID

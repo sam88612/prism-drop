@@ -1,5 +1,5 @@
 // Unified Ad & Portal SDK Manager
-// Auto-detects CrazyGames SDK v3, Poki SDK, Google H5 Games Ads, or standalone Web AdSense.
+// Auto-detects CrazyGames SDK v3, Poki SDK, GameDistribution SDK, Google H5 Games Ads, or standalone Web AdSense.
 
 import { MONETIZATION_CONFIG } from "./config.js";
 import { sound } from "./sound.js";
@@ -13,6 +13,7 @@ class AdManager {
     this.adModal = null;
     this.adTitleEl = null;
     this.adTimerEl = null;
+    this._gdRewardGranted = false;
   }
 
   async init({ onPause, onResume }) {
@@ -42,6 +43,14 @@ class AdManager {
       try {
         await window.PokiSDK.init();
       } catch (_) {}
+      return;
+    }
+
+    if (window.gdsdk || MONETIZATION_CONFIG.gamedistributionGameId) {
+      this.platform = "gamedistribution";
+      if (adSlot) adSlot.classList.add("hidden");
+      if (badge) badge.textContent = "GameDistribution SDK";
+      this._initGameDistribution(MONETIZATION_CONFIG.gamedistributionGameId);
       return;
     }
 
@@ -127,6 +136,13 @@ class AdManager {
       return;
     }
 
+    if (this.platform === "gamedistribution" && window.gdsdk && typeof window.gdsdk.showAd === "function") {
+      try {
+        await window.gdsdk.showAd();
+      } catch (_) {}
+      return;
+    }
+
     if (this.platform === "h5ads") {
       return new Promise((resolve) => {
         window.adBreak({
@@ -183,6 +199,19 @@ class AdManager {
       return rewarded;
     }
 
+    if (this.platform === "gamedistribution" && window.gdsdk && typeof window.gdsdk.showAd === "function") {
+      this._gdRewardGranted = false;
+      try {
+        await window.gdsdk.showAd("rewarded");
+        if (typeof window.gdsdk.preloadAd === "function") {
+          window.gdsdk.preloadAd("rewarded").catch(() => {});
+        }
+        return this._gdRewardGranted;
+      } catch (_) {
+        return false;
+      }
+    }
+
     if (this.platform === "h5ads") {
       return new Promise((resolve) => {
         let granted = false;
@@ -209,6 +238,38 @@ class AdManager {
 
     // Local / Web Preview Fallback (so power-ups & revive work smoothly out of the box)
     return this._runSimulatedRewardedAd(label);
+  }
+
+  _initGameDistribution(gameId) {
+    window.GD_OPTIONS = {
+      gameId: gameId || "REPLACE_WITH_GD_GAME_ID",
+      onEvent: (event) => {
+        switch (event.name) {
+          case "SDK_GAME_PAUSE":
+            sound.setAdMute(true);
+            this.onPause();
+            break;
+          case "SDK_GAME_START":
+            sound.setAdMute(false);
+            this.onResume();
+            break;
+          case "SDK_REWARDED_WATCH_COMPLETE":
+            this._gdRewardGranted = true;
+            break;
+          case "SDK_READY":
+            if (window.gdsdk && typeof window.gdsdk.preloadAd === "function") {
+              window.gdsdk.preloadAd("rewarded").catch(() => {});
+            }
+            break;
+        }
+      },
+    };
+    if (!document.getElementById("gamedistribution-jssdk")) {
+      const s = document.createElement("script");
+      s.id = "gamedistribution-jssdk";
+      s.src = "https://html5.api.gamedistribution.com/main.min.js";
+      document.head.appendChild(s);
+    }
   }
 
   _runSimulatedRewardedAd(label) {
