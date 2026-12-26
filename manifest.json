@@ -1,0 +1,22 @@
+{
+  "name": "Prism Drop — Daily Merge Puzzle",
+  "short_name": "Prism Drop",
+  "description": "Free physics-based crystal merge puzzle game with Endless & Global Daily Challenge modes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b17",
+  "theme_color": "#0b0f1f",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

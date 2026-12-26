@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Prism Drop — Free Daily Merge Puzzle Game</title>
+  <meta name="description" content="Play Prism Drop free online! Drop glowing crystal orbs, chain satisfying physics merges to 2048+, and beat the global daily puzzle." />
+  <meta name="theme-color" content="#0b0f1f" />
+  <meta property="og:title" content="Prism Drop — Daily Merge Puzzle" />
+  <meta property="og:description" content="Addictive physics-based crystal merge game. Play Endless or today's Global Daily Challenge free in your browser!" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+  <!-- CrazyGames SDK v3: uncomment when uploading to CrazyGames (build script enables automatically in crazygames.zip) -->
+  <!-- <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script> -->
+  <!-- Google AdSense: replace ca-pub-XXXXXXXXXXXXXXXX with your Publisher ID after approval -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-gem" aria-hidden="true"></div>
+        <div>
+          <h1 class="brand-title">PRISM DROP</h1>
+          <span class="brand-sub" id="modeSubtitle">ENDLESS ARCADE</span>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Game Mode">
+        <button id="btnModeEndless" class="mode-btn active" role="tab" aria-selected="true">Endless</button>
+        <button id="btnModeDaily" class="mode-btn" role="tab" aria-selected="false">Daily</button>
+      </div>
+
+      <div class="icon-actions">
+        <button id="btnSound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnHelp" class="icon-btn" title="How to Play" aria-label="How to Play">?</button>
+        <button id="btnRestart" class="icon-btn" title="Restart" aria-label="Restart">↻</button>
+      </div>
+    </header>
+
+    <!-- Score & Preview Strip -->
+    <section class="stats-bar">
+      <div class="stat-card">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-value" id="scoreVal">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label" id="bestLabel">BEST</span>
+        <span class="stat-value accent" id="bestVal">0</span>
+      </div>
+      <div class="stat-card next-card">
+        <span class="stat-label">NEXT</span>
+        <canvas id="nextCanvas" width="44" height="44" aria-label="Next Orb"></canvas>
+      </div>
+    </section>
+
+    <!-- Daily Target Progress (visible only in Daily mode) -->
+    <div id="dailyBanner" class="daily-banner hidden">
+      <div class="daily-info">
+        <span id="dailyDateLabel">Daily #1</span>
+        <span id="dailyTargetLabel">Target: 2,500 pts</span>
+      </div>
+      <div class="daily-progress-track">
+        <div id="dailyProgressFill" class="daily-progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrap">
+      <div class="board-frame" id="boardFrame">
+        <canvas id="gameCanvas" width="400" height="560"></canvas>
+        <div id="zapBanner" class="zap-banner hidden">
+          ⚡ Tap any orb to vaporize it! <button id="btnCancelZap" class="mini-cancel">Cancel</button>
+        </div>
+        <div id="comboToast" class="combo-toast hidden">COMBO x2!</div>
+      </div>
+
+      <!-- Power-Up Bar -->
+      <div class="powerups-bar">
+        <button id="btnSwap" class="power-btn" title="Swap current & next orb">
+          <span class="power-icon">⇄</span>
+          <span class="power-name">Swap</span>
+          <span class="power-badge" id="badgeSwap">2</span>
+        </button>
+        <button id="btnZap" class="power-btn" title="Destroy any orb on the board">
+          <span class="power-icon">⚡</span>
+          <span class="power-name">Zap</span>
+          <span class="power-badge" id="badgeZap">1</span>
+        </button>
+        <button id="btnShake" class="power-btn" title="Shake board to settle & chain merges">
+          <span class="power-icon">✦</span>
+          <span class="power-name">Shake</span>
+          <span class="power-badge" id="badgeShake">1</span>
+        </button>
+      </div>
+
+      <!-- Orb Evolution Legend -->
+      <div class="evolution-strip" id="evolutionStrip" aria-label="Orb Merge Evolution"></div>
+    </main>
+
+    <!-- Web-Only Responsive Banner Ad Slot (auto-hidden inside CrazyGames/Poki) -->
+    <aside id="webAdSlot" class="web-ad-slot" aria-label="Sponsored">
+      <div class="ad-placeholder">
+        <span>AD SPACE · Configure your AdSense slot in <code>src/config.js</code></span>
+      </div>
+    </aside>
+
+    <footer class="footer-links">
+      <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+      <span>·</span>
+      <span id="platformBadge">Web Standalone</span>
+    </footer>
+  </div>
+
+  <!-- Game Over / Daily Result Modal -->
+  <div id="modalGameOver" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-emoji" id="overEmoji">💎</div>
+      <h2 id="overTitle">Board Full!</h2>
+      <p class="modal-sub" id="overSub">Great run! Push higher or share your score.</p>
+
+      <div class="over-metrics">
+        <div>
+          <span class="stat-label">SCORE</span>
+          <strong id="overScore">0</strong>
+        </div>
+        <div>
+          <span class="stat-label">MAX PRISM</span>
+          <strong id="overMaxOrb">2</strong>
+        </div>
+        <div>
+          <span class="stat-label">BEST</span>
+          <strong id="overBest">0</strong>
+        </div>
+      </div>
+
+      <button id="btnRevive" class="primary-btn revive-btn">
+        ▶ Second Chance <span class="ad-tag">AD</span>
+      </button>
+      <div class="modal-row">
+        <button id="btnShare" class="secondary-btn">📋 Share Card</button>
+        <button id="btnPlayAgain" class="secondary-btn accent-btn">↻ Play Again</button>
+      </div>
+      <p id="shareFeedback" class="share-feedback hidden">Copied score card to clipboard!</p>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="modalHelp" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card left-align">
+      <h2>How to Play</h2>
+      <ul class="help-list">
+        <li><strong>Aim &amp; Drop:</strong> Move your mouse or slide your finger, then click/release to drop the glowing prism orb.</li>
+        <li><strong>Merge &amp; Chain:</strong> Touch two identical orbs (e.g. <code>4 + 4 → 8</code>) to fuse them into a bigger prism and rack up combo multipliers!</li>
+        <li><strong>Stay Below the Line:</strong> Don't let orbs stack above the red danger line for more than 2.5 seconds.</li>
+        <li><strong>Power-Ups:</strong> Use <b>Swap</b>, <b>Zap</b>, and <b>Shake</b> to escape tight spots—refill them anytime with a quick rewarded ad.</li>
+        <li><strong>Daily Mode:</strong> Everyone worldwide gets the exact same orb sequence each UTC day. Beat the target and share your emoji card!</li>
+      </ul>
+      <button id="btnCloseHelp" class="primary-btn">Got It — Let's Play!</button>
+    </div>
+  </div>
+
+  <!-- Simulated Ad Overlay (only shown in local/demo mode when no external Ad SDK is present) -->
+  <div id="modalAdSim" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ad-sim-card">
+      <span class="ad-sim-pill">REWARDED AD PREVIEW</span>
+      <h3 id="adSimTitle">Unlocking Reward...</h3>
+      <p class="modal-sub">On CrazyGames, Poki, or Google H5 Ads, a real monetized video ad plays here.</p>
+      <div class="ad-timer-ring" id="adSimTimer">3</div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
